@@ -5,7 +5,7 @@
 A local web app that takes a property address and **dogs the public record until it finds the actual human owner and their contact information** — piercing LLCs, LPs, and trusts along the way. Built for the owner-prospecting workflow described below.
 
 - **Input:** a street address (e.g. `1620 Dodge St, Omaha, NE 68102`).
-- **What it does:** runs a persistent research loop with Claude (Opus 4.8) using live web search — assessor/parcel record → owner of record → Nebraska Secretary of State business search to pierce any entity → chase the ownership chain to a natural person → public contact info → a scored CRE outreach angle with a draft message.
+- **What it does:** runs a persistent research loop with Claude (Opus 4.8) using live web search — assessor/parcel record → owner of record → Nebraska Secretary of State business search to pierce any entity → chase the ownership chain to a natural person → **free skip trace** (free public people-search aggregators — TruePeopleSearch, FastPeopleSearch, ThatsThem, etc. — cross-verified against the parcel mailing address and entity filings) → a scored CRE outreach angle with a draft message.
 - **Output:** a structured dossier (owner, ownership chain, contacts with sources, confidence, gaps, and a draft outreach message for your review). Public records and the open web only — no paid skip-tracing, no non-public access.
 
 ### Run it

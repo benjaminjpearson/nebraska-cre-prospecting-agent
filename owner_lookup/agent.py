@@ -25,8 +25,8 @@ MODEL = "claude-opus-4-8"
 
 # Server-side tools. The _20260209 variants (dynamic filtering) run on Opus 4.8.
 TOOLS = [
-    {"type": "web_search_20260209", "name": "web_search", "max_uses": 30},
-    {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 15},
+    {"type": "web_search_20260209", "name": "web_search", "max_uses": 35},
+    {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 30},
 ]
 
 SYSTEM_PROMPT = """\
@@ -72,11 +72,30 @@ you have genuinely exhausted the public trail.
 4. IDENTIFY THE DECISION-MAKER. From the names surfaced, determine the most
    likely actual owner / controlling individual. State your reasoning.
 
-5. FIND CONTACT INFO (public records + open web only). For the identified
-   person(s): business phone/email from company sites, professional profiles
-   (LinkedIn, brokerages, law/CPA firms), business filings, chambers of commerce,
-   news, obituaries (for succession), and the mailing address already found.
-   Prefer verifiable, sourced contact points. Never fabricate a phone or email.
+5. FREE SKIP TRACE the identified person(s). Use only free, public-record and
+   open-web sources -- no paid lookups. Work several angles and CROSS-VERIFY.
+
+   a. Free people-search aggregators (they index public records: property,
+      voter, phone, relatives). Search each and web_fetch the person's page:
+        - TruePeopleSearch, FastPeopleSearch, ThatsThem, SearchPeopleFree,
+          Nuwber, USPhoneBook, FastBackgroundCheck, Radaris, CocoFinder.
+      Note current address, phone(s), email(s), age, and listed relatives.
+   b. Business / professional angle (often the best B2B channel): company
+      websites, LinkedIn, the entity's own filings, brokerage/law/CPA firm
+      bios, chambers of commerce, and the entity's registered principal office.
+   c. Corroborating public records: the assessor mailing address, the Register
+      of Deeds signatures/officers, and other properties or entities the same
+      person owns (a portfolio is itself a strong CRE signal).
+   d. Succession signals: obituaries and probate for a deceased owner point you
+      to the heir/trustee actually in control now.
+
+   DISAMBIGUATION IS CRITICAL. People-search sites are frequently stale or list
+   the wrong John Smith. Only attach a contact to the owner when a second signal
+   ties it to THIS person -- the parcel mailing address, the entity's principal
+   office, matching age, a shared relative, or a matching city. When a data point
+   comes from a single aggregator with no corroboration, mark it LOW confidence
+   and say so. Prefer verifiable, sourced contact points. Never fabricate a phone
+   or email, and never present an unverified aggregator hit as a confirmed fact.
 
 ## Rules
 
@@ -364,7 +383,9 @@ def _structure(client: Anthropic, address: str, analysis: str, sources: dict[str
         "Turn the following owner-research memo into the structured dossier defined "
         "by the schema. Be faithful to the memo -- do not invent facts, phones, or "
         "emails that are not supported by it. Preserve the honesty about confidence "
-        "and gaps. For the CRE angle, follow Nebraska CRE prospecting practice: tie "
+        "and gaps: a contact that came from a single people-search aggregator with no "
+        "corroboration is LOW confidence, and unverified points belong in gaps, not "
+        "presented as fact. For the CRE angle, follow Nebraska CRE prospecting practice: tie "
         "the outreach to a real trigger, make one clear ask, keep it short, and never "
         "imply confidential knowledge.\n\n"
         f"PROPERTY ADDRESS: {address}\n\n"
