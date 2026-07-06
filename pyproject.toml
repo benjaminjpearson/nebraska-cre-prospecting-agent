@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nebraska-cre-researcher"
+version = "0.1.0"
+description = "Find, score, and draft outreach for Nebraska commercial real estate prospects."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "anthropic>=0.116",
+    "pydantic>=2",
+]
+
+[project.scripts]
+cre = "cre_researcher.cli:main"
+
+[tool.setuptools]
+packages = ["cre_researcher"]
