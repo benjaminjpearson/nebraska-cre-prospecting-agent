@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Local lead data — keep prospect lists out of version control by default.
+leads.csv
+*.leads.csv

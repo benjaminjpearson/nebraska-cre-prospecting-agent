@@ -6,6 +6,41 @@ Find, score, and prepare outreach for Nebraska commercial real estate prospects 
 
 The agent should not send messages by itself. It should research, rank, and draft the next move for your review.
 
+## Running the Researcher (CLI)
+
+This repo ships a Python command-line agent (`cre_researcher/`) that implements the mission below. It uses the Claude API with web search to find current signals, scores each prospect against the rubric, drafts outreach, and maintains a lead tracker.
+
+### Setup
+
+```bash
+pip install -e .              # or: pip install -r requirements.txt
+export ANTHROPIC_API_KEY=sk-ant-...   # or run `ant auth login`
+```
+
+### Use
+
+```bash
+# Research owner prospects for listings in Omaha industrial
+cre research --market "Omaha industrial" --segment owner --strategy listing --count 10
+
+# Steer the search with extra context
+cre research --market "Lincoln" --segment tenant --strategy tenant_rep \
+    --notes "growing medical and logistics firms" --out lincoln_tenants.md
+
+# Review the accumulated lead tracker (leads.csv), highest score first
+cre show --min-score 60
+cre show --priority A
+
+# Print the scoring rubric
+cre rubric
+```
+
+`cre research` prints a Markdown report (scored table + per-prospect detail) and appends results to a lead tracker CSV (`leads.csv` by default). Re-running refreshes existing rows while preserving your manual `status`, `follow_up_date`, and `notes` columns, so you can research and work leads in the same file.
+
+**How it works:** a research pass runs web search + adaptive thinking to gather verifiable, current signals and identify a trigger for each prospect (no trigger → dropped). A second structured-output pass converts those findings into typed records. The final 0-100 priority score is computed in Python from the six 0-3 dimension ratings — deterministic and auditable, never invented by the model. The agent never sends outreach; it only drafts it.
+
+Run `python -m pytest` for the scoring and tracker tests (no API key needed).
+
 ## Core Output
 
 For each prospect, produce:
