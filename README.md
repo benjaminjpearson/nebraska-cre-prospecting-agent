@@ -1,184 +1,110 @@
-# Nebraska CRE Prospecting Agent
+# Do This For Me
 
-## Mission
+Give it one multi-sentence prompt in plain English and it carries out every
+task inside it — text someone, schedule a meeting, send an email with an
+attachment — after you review the plan.
 
-Find, score, and prepare outreach for Nebraska commercial real estate prospects across brokerage, acquisitions, leasing, tenant representation, buyer representation, land development, and relationship building.
+> **Text Michaela that I'll be home in 20 minutes, schedule a meeting with
+> Jared for 2pm and email him the marketing package in this folder.**
 
-The agent should not send messages by itself. It should research, rank, and draft the next move for your review.
+That single sentence becomes three tasks. You review them, edit anything, and
+click **Run**.
 
-## Core Output
+## How it works
 
-For each prospect, produce:
+```
+prompt ──▶ Claude API ──▶ task plan ──▶ you review/edit ──▶ execute
+                (parse)                      (web UI)      (real integrations)
+```
 
-| Field | What It Means |
-|---|---|
-| Prospect | Company, owner entity, tenant, investor, broker, developer, or relationship source |
-| Segment | Owner, tenant, investor, broker, developer, lender, or other |
-| Market | Nebraska market or submarket |
-| Property / Need | The asset, parcel, space need, acquisition target, or relationship reason |
-| Trigger | The specific reason this person is worth contacting now |
-| Strategy | Listing, acquisition, tenant rep, buyer rep, land development, or relationship |
-| Score | 0-100 priority score using the scoring rubric |
-| Contact Angle | The exact reason to reach out |
-| Next Step | Call, email, intro request, research, meeting, site tour, or follow-up |
-| Draft Outreach | A short personalized message based on the trigger |
+1. **Parse** — the prompt is sent to the Claude API, which returns a structured
+   list of tasks (`sms`, `meeting`, `email`) with resolved times, messages, and
+   attachment hints.
+2. **Enrich** — each task is matched against your `contacts.json` (name → phone
+   / email) and, for emails, against files in the attachments folder.
+3. **Review** — the web UI shows every task as an editable card. Nothing is sent
+   until you click **Run all tasks**.
+4. **Execute** — tasks run through real integrations:
+   - **SMS** → Twilio
+   - **Meeting** → Google Calendar (with an invite to the attendee)
+   - **Email** → Gmail (with attachments pulled from the folder)
 
-## Target Segments
+## Integrations
 
-### Owners
+| Task | Service | Env vars |
+|---|---|---|
+| Parse prompt | Anthropic Claude API | `ANTHROPIC_API_KEY` |
+| Text | Twilio | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` |
+| Schedule | Google Calendar | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` |
+| Email | Gmail | (same Google credentials) |
 
-Best prospects:
-- Long-hold owners
-- Absentee owners
-- Family LLCs
-- Tired operators
-- Owners with vacancy, deferred maintenance, or older assets
-- Land owners in the path of growth
+**Safe by default:** any integration whose credentials are missing runs as a
+**dry run** — the task is planned and shown to you with a "would text / would
+schedule / would email…" note, but nothing is actually sent. Fill in the
+credentials for a service to make it live. The status chips at the top of the
+page show which integrations are live vs. dry-run.
 
-Useful triggers:
-- Long hold period
-- Recent nearby comp
-- Vacancy or for-lease signs
-- Ownership transition
-- Refinance or loan maturity clue
-- Underutilized parcel
-- Zoning, utility, road, or planning change nearby
+## Setup
 
-Best angle:
-Offer a quiet valuation, buyer demand read, listing strategy, or off-market acquisition conversation.
+```bash
+npm install
+cp .env.example .env      # then fill in whichever credentials you have
+npm start                 # http://localhost:3000
+```
 
-### Tenants
+You can start with **no credentials at all** — the app runs, plans nothing
+(the parser needs `ANTHROPIC_API_KEY`), and every executor dry-runs. Add
+`ANTHROPIC_API_KEY` to get real plans; add the rest to actually send.
 
-Best prospects:
-- Growing local companies
-- Franchise groups
-- Medical, industrial, logistics, retail, and service firms
-- Companies with space pain: parking, docks, yard, ceiling height, loading, visibility, or expansion limits
+### Contacts
 
-Useful triggers:
-- Hiring
-- New contract
-- New location
-- Operational growth
-- Lease expiration clue
-- Relocation or expansion news
+Edit `contacts.json`:
 
-Best angle:
-Help them compare stay-vs-go options, renewal leverage, or market alternatives before the next lease decision.
+```json
+[
+  { "name": "Michaela Pearson", "phone": "+15550100123", "email": "michaela@example.com" },
+  { "name": "Jared Olsen",      "phone": "+15550100456", "email": "jared@example.com" }
+]
+```
 
-### Investors
+Names in prompts are matched case-insensitively by first or full name.
 
-Best prospects:
-- 1031 buyers
-- Local private investors
-- Family offices
-- Small syndicators
-- Operators already active in Nebraska
+### Attachments
 
-Useful triggers:
-- Recent disposition
-- New acquisition mandate
-- Capital raise
-- Existing Nebraska portfolio activity
-- Repeated bidding on similar assets
+"…email him the marketing package **in this folder**" pulls files from
+`sample-folder/` (override with `ATTACHMENTS_DIR`). The attachment phrase from
+the prompt is matched against filenames, so `marketing package` finds
+`Marketing_Package.pdf`. Drop your real files into that folder.
 
-Best angle:
-Qualify buy box and timing, then bring relevant off-market or lightly marketed opportunities.
+### Google credentials
 
-### Brokers
+Generate a refresh token once via the Google OAuth consent flow with scopes
+`calendar.events` and `gmail.send`, then put the client id/secret/refresh token
+in `.env`. See `.env.example` for the exact variable names.
 
-Best prospects:
-- Adjacent asset-class specialists
-- Submarket experts
-- Brokers with owner, tenant, land, or buyer relationships
+## Project layout
 
-Useful triggers:
-- Recent listings
-- Recent closings
-- Repeated activity in a target submarket
-- Overlapping client needs
+```
+server.js                 Express server + /api/parse and /api/execute
+src/parser.js             Claude API → structured task plan (tool use)
+src/orchestrator.js       Enrich tasks (contacts, attachments) + execute
+src/contacts.js           Name → phone/email lookup
+src/attachments.js        "this folder" file matching
+src/executors/sms.js      Twilio
+src/executors/calendar.js Google Calendar
+src/executors/email.js    Gmail (MIME with attachments)
+public/                   Single-page review-first web UI
+contacts.json             Your contacts
+sample-folder/            Default attachments folder
+```
 
-Best angle:
-Trade market notes and develop referral or collaboration relationships where incentives align.
+## API
 
-## Scoring Rubric
+- `POST /api/parse` — `{ prompt }` → `{ tasks: [...enriched], integrations }`
+- `POST /api/execute` — `{ tasks: [...] }` → `{ results: [...] }`
+- `GET /api/status` — which integrations are live
 
-Score each dimension from 0 to 3.
+---
 
-| Dimension | Weight | 3 Means | 0 Means |
-|---|---:|---|---|
-| Warmth | 10% | Referral, existing relationship, or credible mutual connection | Cold with no path to the decision maker |
-| Timing | 20% | Clear current reason to talk | No timing signal |
-| Fit | 25% | Strong match to your Nebraska market and CRE lane | Weak or outside target |
-| Motivation | 20% | Likely reason to sell, buy, lease, list, develop, or talk | No visible motivation |
-| Contact Confidence | 10% | Correct decision maker and channel known | No reliable contact path |
-| Deal Potential | 15% | Could create a listing, acquisition, tenant rep, buyer rep, land development opportunity, or valuable relationship | Low commercial value |
-
-Priority bands:
-
-| Score | Priority | Action |
-|---:|---|---|
-| 80-100 | A - pursue now | Call or warm intro within 24-48 hours |
-| 60-79 | B - research/follow | Improve research, then contact |
-| 40-59 | C - nurture | Add to relationship cadence |
-| 0-39 | D - pass | Do not spend time now |
-
-## Agent Workflow
-
-1. Start with one market, target segment, and strategy.
-2. Pull prospects from your notes, public records, broker emails, referrals, OMs, city planning agendas, permit data, local business news, job postings, and field notes.
-3. For each prospect, identify the trigger first. No trigger means no outreach yet.
-4. Score the lead using the six scoring dimensions.
-5. Draft one specific outreach angle and one next step.
-6. Put the prospect into the lead tracker.
-7. After every call or reply, update status, next step, follow-up date, and notes.
-
-## Research Prompts
-
-Use these prompts when asking the agent to work.
-
-### Owner Prospecting
-
-Find Nebraska owner prospects for listings or acquisitions in [market / submarket]. Prioritize long-hold owners, underutilized assets, vacancy, nearby sale comps, and ownership-transition signals. Return a table with prospect, property, owner entity, source, trigger, likely motivation, score, contact angle, and next step.
-
-### Tenant Prospecting
-
-Find Nebraska tenant prospects in [industry / market] that may need lease, renewal, relocation, expansion, or site-selection help. Prioritize hiring, expansion, new contracts, operational constraints, and location growth. Return a table with company, decision maker if known, current location, trigger, space need hypothesis, score, outreach angle, and next step.
-
-### Investor Prospecting
-
-Find investors or buyers likely to acquire [asset class / deal size] in Nebraska. Prioritize 1031 buyers, active local operators, recent sellers, family offices, and investors with existing Nebraska exposure. Return buy-box hypothesis, likely motivation, score, contact angle, and next step.
-
-### Broker Relationship Prospecting
-
-Find brokers who are active in [asset class / market] and could be useful relationship sources for owner, tenant, buyer, land, or development opportunities. Return recent activity, overlap, relationship angle, score, and next step.
-
-## Outreach Rules
-
-- Keep every message tied to a real trigger.
-- Do not use generic "checking in" language.
-- Make one clear ask.
-- Use short messages for cold outreach.
-- Do not imply confidential knowledge you do not have.
-- Do not send outreach without human review.
-- After outreach, create a follow-up date immediately.
-
-## First 30-Day Operating Cadence
-
-Week 1:
-- Build 50 owner leads and 25 tenant leads.
-- Score everything.
-- Contact only A-priority leads.
-
-Week 2:
-- Add 25 investors and 25 brokers.
-- Start relationship meetings with the highest-fit brokers and referral sources.
-
-Week 3:
-- Re-score leads based on replies and call notes.
-- Build first market-specific target list, such as Omaha industrial owners or Lincoln growth tenants.
-
-Week 4:
-- Review conversion: leads added, contacts made, conversations, meetings, listings, buyer/tenant requirements, and relationship sources.
-- Tighten the scoring model based on what actually produced conversations.
-
+_The original Nebraska CRE Prospecting Agent brief now lives in
+[`docs/Nebraska_CRE_Prospecting_Agent.md`](docs/Nebraska_CRE_Prospecting_Agent.md)._

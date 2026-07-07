@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Do This For Me</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <h1>Do This For Me</h1>
+        <p class="tag">
+          Type what you need in plain English. It plans the tasks, you review,
+          it does them.
+        </p>
+        <div id="status" class="status"></div>
+      </header>
+
+      <section class="composer">
+        <textarea
+          id="prompt"
+          rows="4"
+          placeholder="e.g. Text Michaela that I'll be home in 20 minutes, schedule a meeting with Jared for 2pm and email him the marketing package in this folder."
+        ></textarea>
+        <div class="row">
+          <button id="parseBtn" class="primary">Plan tasks</button>
+          <button id="exampleBtn" class="ghost">Use example</button>
+        </div>
+      </section>
+
+      <section id="planSection" class="hidden">
+        <h2>Review plan</h2>
+        <div id="tasks" class="tasks"></div>
+        <div class="row">
+          <button id="runBtn" class="primary">Run all tasks</button>
+          <span id="planNote" class="note"></span>
+        </div>
+      </section>
+
+      <section id="resultsSection" class="hidden">
+        <h2>Results</h2>
+        <div id="results" class="results"></div>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

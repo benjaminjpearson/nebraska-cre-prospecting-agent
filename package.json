@@ -1,0 +1,21 @@
+{
+  "name": "do-this-for-me",
+  "version": "1.0.0",
+  "description": "Give it a multi-sentence prompt in plain English; it parses the request into discrete tasks (text, schedule a meeting, send an email) and carries them out.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "googleapis": "^144.0.0",
+    "twilio": "^5.4.0"
+  }
+}
